@@ -103,6 +103,7 @@ dependencies {
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource.cronet)
+    implementation(libs.androidx.media) // NotificationCompat.MediaStyle()
 
     // Image Loading & Viewing
     implementation(libs.glide)

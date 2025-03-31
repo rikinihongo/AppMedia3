@@ -540,4 +540,5 @@
     <string name="screenshot">Chụp màn hình</string>
     <string name="audio_codecs">Bộ giải mã âm thanh</string>
     <string name="best_quality">Hay nhất</string>
+    <string name="video_thumbnail">thumbnail</string>
 </resources>

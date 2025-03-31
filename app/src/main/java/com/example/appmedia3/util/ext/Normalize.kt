@@ -1,4 +1,4 @@
-package com.example.appmedia3.ext
+package com.example.appmedia3.util.ext
 
 fun Int.normalize(oldMin: Int, oldMax: Int, newMin: Int, newMax: Int): Int {
     val oldRange = oldMax - oldMin

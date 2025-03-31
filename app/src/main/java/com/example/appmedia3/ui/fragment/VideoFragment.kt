@@ -1,7 +1,7 @@
 package com.example.appmedia3.ui.fragment
 
 import android.os.Bundle
-import com.example.appmedia3.BaseFragment
+import com.example.appmedia3.ui.base.BaseFragment
 import com.example.appmedia3.databinding.FragmentVideoBinding
 import dagger.hilt.android.AndroidEntryPoint
 
