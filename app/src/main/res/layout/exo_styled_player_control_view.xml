@@ -81,41 +81,6 @@
                     app:trackTint="#88ffffff" />
 
                 <ImageButton
-                    android:id="@+id/dearrow_submit"
-                    style="@style/PlayerControlTop"
-                    android:layout_marginEnd="2dp"
-                    android:src="@drawable/ic_dearrow"
-                    android:tooltipText="@string/contribute_to_dearrow"
-                    android:visibility="gone"
-                    app:tint="@android:color/white" />
-
-                <ImageButton
-                    android:id="@+id/sb_submit"
-                    style="@style/PlayerControlTop"
-                    android:layout_marginEnd="2dp"
-                    android:src="@drawable/ic_upload_segment"
-                    android:tooltipText="@string/sb_create_segment"
-                    android:visibility="gone"
-                    app:tint="@android:color/white" />
-
-                <ImageButton
-                    android:id="@+id/sb_toggle"
-                    style="@style/PlayerControlTop"
-                    android:layout_marginEnd="2dp"
-                    android:src="@drawable/ic_sb_enabled"
-                    android:tooltipText="@string/tooltip_sponsorblock"
-                    android:visibility="gone"
-                    app:tint="@android:color/white" />
-
-                <ImageButton
-                    android:id="@+id/queue_toggle"
-                    style="@style/PlayerControlTop"
-                    android:layout_marginEnd="2dp"
-                    android:src="@drawable/ic_queue"
-                    android:tooltipText="@string/queue"
-                    app:tint="@android:color/white" />
-
-                <ImageButton
                     android:id="@+id/toggle_options"
                     style="@style/PlayerControlTop"
                     android:src="@drawable/ic_player_settings"
@@ -320,7 +285,7 @@
                     app:drawableTint="@android:color/white"
                     tools:drawableTint="?colorControlNormal"
                     tools:text="some overflowing text that takes too much space"
-                    tools:textColor="@android:color/black"
+                    tools:textColor="@android:color/white"
                     tools:visibility="visible" />
 
             </FrameLayout>

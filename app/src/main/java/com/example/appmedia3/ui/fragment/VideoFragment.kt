@@ -20,9 +20,7 @@ class VideoFragment : BaseFragment<FragmentVideoBinding>(FragmentVideoBinding::i
         @JvmStatic
         fun newInstance(video: Video?) =
             VideoFragment().apply {
-                arguments = Bundle().apply {
-
-                }
+                arguments = Bundle().apply { }
                 this.video = video
             }
     }
