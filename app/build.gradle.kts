@@ -79,6 +79,8 @@ dependencies {
 
     // ========== 5. Dependency Injection & Async Programming ==========
     implementation(libs.hilt.android)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
     ksp(libs.hilt.compiler)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
@@ -104,6 +106,10 @@ dependencies {
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource.cronet)
     implementation(libs.androidx.media) // NotificationCompat.MediaStyle()
+
+    // IMA SDK cho quảng cáo
+    implementation (libs.androidx.media3.exoplayer.ima)
+    implementation (libs.interactivemedia)
 
     // Image Loading & Viewing
     implementation(libs.glide)

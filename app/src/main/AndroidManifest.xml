@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
     <!-- Quyền Internet để stream video -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-    <!-- Quyền foreground service để phát nhạc trong background -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /> <!-- Quyền foreground service để phát nhạc trong background -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- Quyền wake lock để giữ CPU hoạt động khi phát trong background -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- Quyền wake lock để giữ CPU hoạt động khi phát trong background -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -26,7 +21,10 @@
         android:theme="@style/Theme.AppMedia3"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
-
+        <activity
+            android:name=".ui.ima.SimpleAdPlayerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppMedia3" />
         <activity
             android:name=".ui.MainActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
@@ -35,19 +33,19 @@
             android:supportsPictureInPicture="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
         <service
             android:name=".service.VideoPlaybackService"
-            android:foregroundServiceType="mediaPlayback"
-            android:exported="false">
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
-
     </application>
 
 </manifest>
