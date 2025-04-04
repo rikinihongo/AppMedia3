@@ -72,11 +72,26 @@ fun Fragment.replaceFragment(
 ) {
     requireActivity().supportFragmentManager.beginTransaction().apply {
         setCustomAnimations(
-            R.anim.slide_in_right,  // enter animation for incoming fragment
-            R.anim.fade_out,        // exit animation for outgoing fragment
-            R.anim.fade_in,         // enter animation when popped from backstack
-            R.anim.slide_out_right  // exit animation when popped from backstack
+            R.anim.custom_slide_in_right,
+            R.anim.custom_slide_out_left,
+            R.anim.custom_slide_in_left,
+            R.anim.custom_slide_out_right
         )
+
+        /*setCustomAnimations(
+            android.R.anim.slide_in_left,
+            android.R.anim.slide_out_right,
+            android.R.anim.slide_in_left,
+            android.R.anim.slide_out_right
+        )*/
+
+        /*setCustomAnimations(
+            R.anim.enter_from_right,
+            R.anim.exit_to_left,
+            R.anim.enter_from_left,
+            R.anim.exit_to_right
+        )*/
+        setReorderingAllowed(true) // Quan trọng để tránh hiệu ứng chồng lấp
         replace(R.id.fragment_container, fragment, fragment::class.java.simpleName)
         if (addToBackStack) {
             addToBackStack(fragment::class.java.simpleName)

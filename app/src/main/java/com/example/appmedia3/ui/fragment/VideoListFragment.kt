@@ -9,6 +9,7 @@ import com.example.appmedia3.domain.model.VideoDataSource
 import com.example.appmedia3.ui.adapter.VideoAdapter
 import com.example.appmedia3.ui.base.BaseFragment
 import com.example.appmedia3.ui.ima.SimpleAdPlayerActivity
+import com.example.appmedia3.util.ext.replaceFragment
 import dagger.hilt.android.AndroidEntryPoint
 import org.json.JSONArray
 import org.json.JSONObject
@@ -27,9 +28,9 @@ class VideoListFragment :
     private fun setupRecyclerView() {
         videoAdapter = VideoAdapter(
             onVideoClicked = { video ->
-                //replaceFragment(VideoFragment.newInstance(video))
+                replaceFragment(VideoFragment.newInstance(video))
                 //loadAds()
-                startListAds()
+                //startListAds()
             }
         )
         binding.recyclerView.apply {
