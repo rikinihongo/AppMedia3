@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.core.net.toUri
 
 @AndroidEntryPoint
 class MediaPlayerService : MediaSessionService(), MediaPlayerController {
@@ -242,7 +243,7 @@ class MediaPlayerService : MediaSessionService(), MediaPlayerController {
                         .setTitle(video.title)
                         .setDisplayTitle(video.title)
                         .setDescription(video.description)
-                        .setArtworkUri(Uri.parse(video.thumbnailUrl))
+                        .setArtworkUri(video.thumbnailUrl.toUri())
                         .build()
                 )
                 .build()
@@ -255,7 +256,7 @@ class MediaPlayerService : MediaSessionService(), MediaPlayerController {
                         .setTitle(video.title)
                         .setDisplayTitle(video.title)
                         .setDescription(video.description)
-                        .setArtworkUri(Uri.parse(video.thumbnailUrl))
+                        .setArtworkUri(video.thumbnailUrl.toUri())
                         .build()
                 )
                 .build()

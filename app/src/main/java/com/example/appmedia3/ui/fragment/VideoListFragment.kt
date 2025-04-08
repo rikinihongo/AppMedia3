@@ -3,12 +3,14 @@ package com.example.appmedia3.ui.fragment
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import androidx.core.net.toUri
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.appmedia3.databinding.FragmentVideoListBinding
 import com.example.appmedia3.domain.model.VideoDataSource
 import com.example.appmedia3.ui.adapter.VideoAdapter
 import com.example.appmedia3.ui.base.BaseFragment
 import com.example.appmedia3.ui.ima.SimpleAdPlayerActivity
+import com.example.appmedia3.ui.simple.SimpleVideoFragment
 import com.example.appmedia3.util.ext.replaceFragment
 import dagger.hilt.android.AndroidEntryPoint
 import org.json.JSONArray
@@ -26,9 +28,12 @@ class VideoListFragment :
     }
 
     private fun setupRecyclerView() {
+        val videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+
         videoAdapter = VideoAdapter(
             onVideoClicked = { video ->
-                replaceFragment(VideoFragment.newInstance(video))
+                //replaceFragment(VideoFragment.newInstance(video))
+                replaceFragment(SimpleVideoFragment.newInstance(videoUrl))
                 //loadAds()
                 //startListAds()
             }
