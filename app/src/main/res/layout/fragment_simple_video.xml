@@ -52,7 +52,8 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="#C7C7C7" />
 
     </LinearLayout>
 

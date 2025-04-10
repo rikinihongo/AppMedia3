@@ -39,8 +39,8 @@
         </activity>
 
         <service
-            android:name=".service.VideoPlaybackService"
-            android:exported="false"
+            android:name=".ui.playback.VideoPlaybackService"
+            android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />

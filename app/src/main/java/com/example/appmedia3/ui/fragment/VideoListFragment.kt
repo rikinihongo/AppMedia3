@@ -10,6 +10,7 @@ import com.example.appmedia3.domain.model.VideoDataSource
 import com.example.appmedia3.ui.adapter.VideoAdapter
 import com.example.appmedia3.ui.base.BaseFragment
 import com.example.appmedia3.ui.ima.SimpleAdPlayerActivity
+import com.example.appmedia3.ui.playback.VideoPlaybackFragment
 import com.example.appmedia3.ui.simple.SimpleVideoFragment
 import com.example.appmedia3.util.ext.replaceFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,7 +34,8 @@ class VideoListFragment :
         videoAdapter = VideoAdapter(
             onVideoClicked = { video ->
                 //replaceFragment(VideoFragment.newInstance(video))
-                replaceFragment(SimpleVideoFragment.newInstance(videoUrl))
+                //replaceFragment(SimpleVideoFragment.newInstance(videoUrl))
+                replaceFragment(VideoPlaybackFragment.newInstance(videoUrl))
                 //loadAds()
                 //startListAds()
             }
