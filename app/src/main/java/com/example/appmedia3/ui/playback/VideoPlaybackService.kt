@@ -21,6 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -33,11 +34,19 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.BandwidthMeter
+import androidx.media3.exoplayer.upstream.DefaultAllocator
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaButtonReceiver
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
@@ -90,7 +99,8 @@ class VideoPlaybackService : MediaLibraryService() {
         const val PARAM_COMMAND = "command"
 
         private const val DOWNLOAD_CONTENT_DIRECTORY = "video_cache"
-        private const val MAX_CACHE_SIZE = 500 * 1024 * 1024L // 500MB
+        private const val MAX_CACHE_SIZE = 1000 * 1024 * 1024L // Tăng lên 1GB
+        private const val MAX_FILE_SIZE = 100 * 1024 * 1024L // Tối đa 100MB cho mỗi file
 
         @Volatile
         private var INSTANCE: Cache? = null
@@ -107,8 +117,8 @@ class VideoPlaybackService : MediaLibraryService() {
             }
             return SimpleCache(
                 downloadContentDirectory,
-                LeastRecentlyUsedCacheEvictor(MAX_CACHE_SIZE),
-                StandaloneDatabaseProvider(context)
+                NoOpCacheEvictor(),
+                StandaloneDatabaseProvider(context),
             )
         }
     }
@@ -124,6 +134,9 @@ class VideoPlaybackService : MediaLibraryService() {
     private var isForegroundService = false
     private var isServiceReady = false // Biến để kiểm tra trạng thái sẵn sàng
 
+    // Thêm biến để theo dõi trạng thái thông báo
+    private var notificationCreated = false
+
     private val offlineDataSourceFactory by lazy { FileDataSource.Factory() }
     private val onlineDataSourceFactory by lazy {
         DefaultHttpDataSource.Factory()
@@ -135,8 +148,18 @@ class VideoPlaybackService : MediaLibraryService() {
         CacheDataSource.Factory()
             .setCache(getDownloadCache(this))
             .setUpstreamDataSourceFactory(onlineDataSourceFactory)
-            .setCacheWriteDataSinkFactory(null)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            .setCacheWriteDataSinkFactory(null) // Không ghi vào cache khi phát để giảm độ trễ
+            .setCacheReadDataSourceFactory(FileDataSource.Factory())
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR or CacheDataSource.FLAG_BLOCK_ON_CACHE)
+            .setEventListener(object : CacheDataSource.EventListener {
+                override fun onCachedBytesRead(cacheSizeBytes: Long, cachedBytesRead: Long) {
+                    Log.d(TAG, "Read from cache: $cachedBytesRead bytes")
+                }
+
+                override fun onCacheIgnored(reason: Int) {
+                    Log.d(TAG, "Cache ignored, reason: $reason")
+                }
+            })
     }
     private val mediaSourceFactory by lazy {
         DefaultMediaSourceFactory(cacheDataSourceFactory)
@@ -147,13 +170,89 @@ class VideoPlaybackService : MediaLibraryService() {
         Log.d(TAG, "Service created")
         serviceScope.launch {
             createNotificationChannel()
+            // Khởi tạo notification rỗng để tránh nhấp nháy lần đầu
             withContext(Dispatchers.Main) {
-                isServiceReady = true // Đánh dấu service đã sẵn sàng
+                isServiceReady = true
+                // Đặt service vào foreground ngay từ đầu với thông báo trống
+                if (!isForegroundService) {
+                    startForeground(NOTIFICATION_ID, createEmptyNotification())
+                    isForegroundService = true
+                    notificationCreated = true
+                }
             }
         }
     }
 
+    private fun createEmptyNotification(): Notification {
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Đang chuẩn bị...")
+            .setContentText("Đang tải...")
+            .setSmallIcon(R.drawable.ic_video)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .build()
+    }
+
     private fun initializePlayer(): ExoPlayer {
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
+        // Tạo các bộ lọc renderer tùy chỉnh
+        val renderersFactory = DefaultRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+            .setEnableDecoderFallback(true)
+
+        // Tạo các trackSelector tùy chỉnh
+        val trackSelectionParameters = TrackSelectionParameters.Builder(this)
+            .setMaxVideoSizeSd() // Bắt đầu với chất lượng SD để load nhanh
+            .setPreferredAudioLanguage("vi") // Ưu tiên ngôn ngữ tiếng Việt
+            .build()
+
+        val trackSelector = DefaultTrackSelector(this).apply {
+            setParameters(
+                buildUponParameters()
+                    .setMaxVideoSizeSd() // Bắt đầu với chất lượng SD để load nhanh
+                    .setForceHighestSupportedBitrate(false) // Không bắt buộc bitrate cao nhất
+                    .setTunnelingEnabled(true) // Bật tunneling để giảm độ trễ
+            )
+        }
+
+        return ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .setRenderersFactory(renderersFactory)
+            .setTrackSelector(trackSelector)
+            .setLoadControl(createOptimizedLoadControl())
+            .setBandwidthMeter(createBandwidthMeter())
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK) // Giữ mạng hoạt động
+            .setSeekBackIncrementMs(5000) // Tùy chỉnh thời gian tua lại
+            .setSeekForwardIncrementMs(10000) // Tùy chỉnh thời gian tua tới
+            .setReleaseTimeoutMs(5000) // Thời gian chờ trước khi giải phóng
+            .build()
+            .apply {
+                setupPlayerListeners(this)
+                // Thiết lập thêm các thông số của player
+                skipSilenceEnabled = false // Bỏ qua đoạn im lặng
+                videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING // Tối ưu hiển thị
+                setPlaybackSpeed(1.0f) // Tốc độ phát bình thường
+            }
+    }
+
+    private fun initializePlayer2(): ExoPlayer {
+        // Tăng buffer cho ExoPlayer để giảm giật lag
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                5000, // minBufferMs (tăng lên để đệm nhiều hơn)
+                30000, // maxBufferMs (tăng lên để đệm nhiều hơn)
+                1000, // bufferForPlaybackMs (giảm xuống để bắt đầu phát nhanh hơn)
+                2000  // bufferForPlaybackAfterRebufferMs (giảm xuống để bắt đầu phát lại nhanh hơn sau rebuffer)
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -163,34 +262,67 @@ class VideoPlaybackService : MediaLibraryService() {
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
+            .setLoadControl(loadControl)  // Thêm load control với buffer tối ưu
             .build()
             .apply {
                 setupPlayerListeners(this)
             }
     }
 
+    // Tạo hàm riêng để tạo LoadControl tối ưu
+    private fun createOptimizedLoadControl(): LoadControl {
+        return DefaultLoadControl.Builder()
+            .setAllocator(DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE))
+            .setBufferDurationsMs(
+                5000, // minBufferMs (thời gian đệm tối thiểu)
+                30000, // maxBufferMs (thời gian đệm tối đa)
+                1000, // bufferForPlaybackMs (thời gian đệm cần thiết để bắt đầu phát)
+                2000  // bufferForPlaybackAfterRebufferMs (thời gian đệm cần thiết để phát sau khi đệm lại)
+            )
+            .setTargetBufferBytes(C.DEFAULT_BUFFER_SEGMENT_SIZE * 10) // Kích thước buffer mục tiêu
+            .setPrioritizeTimeOverSizeThresholds(true) // Ưu tiên thời gian hơn kích thước
+            .setBackBuffer(
+                30000, // backBufferDurationMs
+                false // retainBackBufferFromKeyframe
+            )
+            .build()
+    }
+
+    // Thêm hàm để tạo BandwidthMeter riêng cho từng phiên phát
+    private fun createBandwidthMeter(): BandwidthMeter {
+        return DefaultBandwidthMeter.Builder(this)
+            .setInitialBitrateEstimate(1500000) // Ước tính ban đầu là 1.5 Mbps
+            .setResetOnNetworkTypeChange(true) // Reset khi kiểu mạng thay đổi
+            .setSlidingWindowMaxWeight(30) // Cửa sổ trượt tối đa 30 mẫu
+            .build()
+    }
+
     private fun setupPlayerListeners(player: ExoPlayer) {
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
-                    Player.STATE_READY -> Log.d(TAG, "Player state: READY")
-                    Player.STATE_BUFFERING -> Log.d(TAG, "Player state: BUFFERING")
+                    Player.STATE_READY -> {
+                        Log.d(TAG, "Player state: READY")
+                        // Cập nhật thông báo ngay khi sẵn sàng
+                        updateNotification(true)
+                    }
+                    Player.STATE_BUFFERING -> {
+                        Log.d(TAG, "Player state: BUFFERING")
+                        // Có thể cập nhật thông báo hiển thị "Đang đệm..."
+                        updateNotification(false)
+                    }
                     Player.STATE_ENDED -> {
                         Log.d(TAG, "Player state: ENDED")
                         serviceScope.launch { stopSelfSafely() }
                     }
                     Player.STATE_IDLE -> Log.d(TAG, "Player state: IDLE")
                 }
-                updateNotification()
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.d(TAG, "isPlaying changed: $isPlaying")
-                serviceScope.launch {
-                    withContext(Dispatchers.Main) {
-                        updateForegroundState(isPlaying)
-                    }
-                }
+                // Cập nhật thông báo khi trạng thái phát thay đổi
+                updateNotification(false)
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -201,6 +333,30 @@ class VideoPlaybackService : MediaLibraryService() {
     }
 
     private fun updateForegroundState(isPlaying: Boolean) {
+        if (!isServiceReady) return
+        try {
+            // Luôn cập nhật thông báo trước
+            if (isForegroundService) {
+                notificationManager.notify(NOTIFICATION_ID, buildNotification())
+            }
+
+            // Chỉ thay đổi trạng thái foreground khi cần thiết (lần đầu tiên hoặc khi dừng dịch vụ)
+            if (isPlaying && !isForegroundService) {
+                startForeground(NOTIFICATION_ID, buildNotification())
+                isForegroundService = true
+            }
+            // Không dừng foreground khi tạm dừng, chỉ cập nhật thông báo
+            // Các dòng sau đây bị comment lại:
+            // else if (!isPlaying && isForegroundService) {
+            //    stopForeground(STOP_FOREGROUND_DETACH)
+            //    isForegroundService = false
+            // }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error updating foreground state", e)
+        }
+    }
+
+    private fun updateForegroundState2(isPlaying: Boolean) {
         if (!isServiceReady) return
         try {
             if (isPlaying && !isForegroundService) {
@@ -331,7 +487,8 @@ class VideoPlaybackService : MediaLibraryService() {
         serviceScope.launch {
             processIntent(intent)
         }
-        return START_NOT_STICKY
+        // Thay đổi sang START_STICKY để phục hồi dịch vụ tốt hơn (ko kill service khi app kill)
+        return START_STICKY
     }
 
     private suspend fun processIntent(intent: Intent) {
@@ -371,6 +528,13 @@ class VideoPlaybackService : MediaLibraryService() {
             }
             try {
                 Log.d(TAG, "Playing video: $videoUrl, isOnline: $isOnline")
+
+                // Đảm bảo service ở trạng thái foreground trước khi phát
+                if (!isForegroundService) {
+                    startForeground(NOTIFICATION_ID, createEmptyNotification())
+                    isForegroundService = true
+                }
+
                 val uri = Uri.parse(videoUrl)
                 val mediaItem = MediaItem.Builder()
                     .setUri(uri)
@@ -381,10 +545,15 @@ class VideoPlaybackService : MediaLibraryService() {
                 currentMediaItem = mediaItem
                 val mediaSource = createMediaSource(uri, isOnline)
 
-                player.setMediaSource(mediaSource)
+                // Cải thiện performance bằng cách đặt cờ chuẩn bị
+                player.setMediaSource(mediaSource, /* resetPosition= */ true)
                 player.prepare()
+
                 if (position != C.TIME_UNSET) player.seekTo(position)
                 player.playWhenReady = true
+
+                // Cập nhật thông báo ngay lập tức sau khi chuẩn bị phát
+                updateNotification(true)
             } catch (e: Exception) {
                 Log.e(TAG, "Error playing video", e)
             }
@@ -392,21 +561,49 @@ class VideoPlaybackService : MediaLibraryService() {
     }
 
     private fun createMediaSource(uri: Uri, isOnline: Boolean): MediaSource {
+        // Tối ưu bộ nhớ đệm
         val dataSourceFactory = if (isOnline) cacheDataSourceFactory else offlineDataSourceFactory
+
         return when {
-            uri.toString().endsWith(".m3u8", ignoreCase = true) ->
-                HlsMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(uri))
+            uri.toString().endsWith(".m3u8", ignoreCase = true) -> {
+                val mediaItem = MediaItem.Builder()
+                    .setUri(uri)
+                    // Thêm cấu hình HLS để tối ưu streaming
+                    .setMediaMetadata(MediaMetadata.Builder().setIsPlayable(true).build())
+                    .build()
+
+                HlsMediaSource.Factory(dataSourceFactory)
+                    .setAllowChunklessPreparation(true) // Cho phép chuẩn bị không có chunk để khởi động nhanh hơn
+                    .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(/* minLoadableRetryCount= */ 3))
+                    .createMediaSource(mediaItem)
+            }
             else ->
-                ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(uri))
+                ProgressiveMediaSource.Factory(dataSourceFactory)
+                    .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(/* minLoadableRetryCount= */ 3))
+                    .createMediaSource(MediaItem.fromUri(uri))
         }
     }
 
-    private fun updateNotification() {
-        serviceScope.launch {
-            withContext(Dispatchers.Main) {
-                if (!isForegroundService || !isServiceReady) return@withContext
-                notificationManager.notify(NOTIFICATION_ID, buildNotification())
+    private fun updateNotification(forceUpdate: Boolean = false) {
+        if (!isServiceReady) return
+
+        try {
+            // Luôn cập nhật thông báo nếu service đã trong trạng thái foreground
+            if (isForegroundService || forceUpdate) {
+                val notification = buildNotification()
+                notificationManager.notify(NOTIFICATION_ID, notification)
+
+                // Nếu chưa ở chế độ foreground, chuyển sang foreground
+                if (!isForegroundService) {
+                    startForeground(NOTIFICATION_ID, notification)
+                    isForegroundService = true
+                }
+
+                // Đánh dấu thông báo đã được tạo
+                notificationCreated = true
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error updating notification", e)
         }
     }
 
@@ -417,12 +614,17 @@ class VideoPlaybackService : MediaLibraryService() {
             CHANNEL_ID,
             "Video Playback",
             NotificationManager.IMPORTANCE_LOW
-        ).apply { description = "Notifications for video playback" }
+        ).apply {
+            description = "Notifications for video playback"
+            setShowBadge(false) // Không hiển thị badge để tránh gây xao nhãng
+        }
         notificationManager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(): Notification {
         val playPauseIcon = if (player.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        val playPauseLabel = if (player.isPlaying) "Tạm dừng" else "Phát"
+
         val pendingIntent = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -430,17 +632,27 @@ class VideoPlaybackService : MediaLibraryService() {
 
         val albumArtBitmap = BitmapFactory.decodeResource(resources, R.drawable.img_album_art)
 
+        // Xác định trạng thái hiện tại của player
+        val contentTitle = currentMediaItem?.mediaMetadata?.title ?: "Video"
+        val contentText = when {
+            player.playbackState == Player.STATE_BUFFERING -> "Đang đệm..."
+            player.isPlaying -> "Đang phát"
+            else -> "Tạm dừng"
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(currentMediaItem?.mediaMetadata?.title ?: "Video")
-            .setContentText(currentMediaItem?.mediaMetadata?.description ?:"Đang phát")
+            .setContentTitle(contentTitle)
+            .setContentText(contentText)
             .setSmallIcon(R.drawable.ic_video)
             .setContentIntent(pendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(R.drawable.ic_arrow_back, "Rewind", buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_REWIND))
-            .addAction(playPauseIcon, "Play/Pause", buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_PLAY_PAUSE))
-            .addAction(R.drawable.ic_fast_forward, "Fast Forward", buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_FAST_FORWARD))
+            .addAction(R.drawable.ic_arrow_back, "Tua lại", buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_REWIND))
+            .addAction(playPauseIcon, playPauseLabel, buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_PLAY_PAUSE))
+            .addAction(R.drawable.ic_fast_forward, "Tua nhanh", buildMediaButtonPendingIntent(PlaybackStateCompat.ACTION_FAST_FORWARD))
             .setStyle(MediaStyleNotificationHelper.MediaStyle(mediaLibrarySession).setShowActionsInCompactView(1))
             .setLargeIcon(albumArtBitmap)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_MAX) // Tăng ưu tiên để đảm bảo nó không bị hệ thống xóa
             .build()
     }
 
