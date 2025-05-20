@@ -7,8 +7,8 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.appmedia3.databinding.ItemVideoBinding
 import com.example.appmedia3.domain.model.Video
-import com.example.appmedia3.util.ext.formatYoutubeTime
-import com.example.appmedia3.util.ext.loadImage
+import com.example.appmedia3.extension.formatYoutubeTime
+import com.example.appmedia3.extension.loadImage
 
 class VideoAdapter(
     private val onVideoClicked: (Video) -> Unit

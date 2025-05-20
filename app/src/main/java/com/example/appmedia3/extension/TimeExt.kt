@@ -1,4 +1,4 @@
-package com.example.appmedia3.util.ext
+package com.example.appmedia3.extension
 
 import java.util.Locale
 import java.util.concurrent.TimeUnit

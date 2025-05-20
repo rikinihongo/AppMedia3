@@ -1,4 +1,4 @@
-package com.example.appmedia3.util.ext
+package com.example.appmedia3.extension
 
 import android.widget.ImageView
 import androidx.annotation.DrawableRes

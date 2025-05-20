@@ -3,7 +3,6 @@ package com.example.appmedia3.ui.fragment
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.core.net.toUri
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.appmedia3.databinding.FragmentVideoListBinding
 import com.example.appmedia3.domain.model.VideoDataSource
@@ -11,8 +10,7 @@ import com.example.appmedia3.ui.adapter.VideoAdapter
 import com.example.appmedia3.ui.base.BaseFragment
 import com.example.appmedia3.ui.ima.SimpleAdPlayerActivity
 import com.example.appmedia3.ui.playback.VideoPlaybackFragment
-import com.example.appmedia3.ui.simple.SimpleVideoFragment
-import com.example.appmedia3.util.ext.replaceFragment
+import com.example.appmedia3.extension.replaceFragment
 import dagger.hilt.android.AndroidEntryPoint
 import org.json.JSONArray
 import org.json.JSONObject

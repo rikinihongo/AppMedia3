@@ -1,4 +1,4 @@
-package com.example.appmedia3.util.ext
+package com.example.appmedia3.extension
 
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment

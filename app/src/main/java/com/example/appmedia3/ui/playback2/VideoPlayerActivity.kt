@@ -59,20 +59,6 @@ class VideoPlayerActivity : AppCompatActivity() {
     // UI Components
     private lateinit var playerView: PlayerView
     private lateinit var loadingProgressBar: ProgressBar
-    private lateinit var controlsContainer: ConstraintLayout
-    private lateinit var titleTextView: TextView
-    private lateinit var authorTextView: TextView
-    private lateinit var timePositionTextView: TextView
-    private lateinit var durationTextView: TextView
-    private lateinit var playPauseButton: ImageButton
-    private lateinit var previousButton: ImageButton
-    private lateinit var nextButton: ImageButton
-    private lateinit var seekForwardButton: ImageButton
-    private lateinit var seekBackwardButton: ImageButton
-    private lateinit var pipButton: ImageButton
-    private lateinit var fullscreenButton: ImageButton
-    private lateinit var backButton: ImageButton
-    private lateinit var progressSlider: Slider
 
     // Service
     private var videoPlayerService: VideoPlayerService? = null
@@ -180,7 +166,6 @@ class VideoPlayerActivity : AppCompatActivity() {
             videoPlayerService?.onPipModeEntered()
 
             // Ẩn tất cả controls
-            controlsContainer.visibility = View.GONE
             playerView.useController = false
 
             // Nhớ trạng thái playing
@@ -190,7 +175,6 @@ class VideoPlayerActivity : AppCompatActivity() {
             videoPlayerService?.onPipModeExited()
 
             // Hiển thị lại controls
-            controlsContainer.visibility = View.VISIBLE
             playerView.useController = true
 
             // Khôi phục trạng thái playing
@@ -227,65 +211,13 @@ class VideoPlayerActivity : AppCompatActivity() {
     private fun initializeViews() {
         playerView = findViewById(R.id.player_view)
         loadingProgressBar = findViewById(R.id.loading_progress)
-        controlsContainer = findViewById(R.id.controls_container)
-        titleTextView = findViewById(R.id.video_title)
-        authorTextView = findViewById(R.id.video_author)
-        timePositionTextView = findViewById(R.id.time_position)
-        durationTextView = findViewById(R.id.duration)
-        playPauseButton = findViewById(R.id.play_pause_button)
-        previousButton = findViewById(R.id.previous_button)
-        nextButton = findViewById(R.id.next_button)
-        seekForwardButton = findViewById(R.id.seek_forward_button)
-        seekBackwardButton = findViewById(R.id.seek_backward_button)
-        pipButton = findViewById(R.id.pip_button)
-        fullscreenButton = findViewById(R.id.fullscreen_button)
-        backButton = findViewById(R.id.back_button)
-        progressSlider = findViewById(R.id.progress_slider)
 
         // Thiết lập sự kiện click
         setupClickListeners()
     }
 
     private fun setupClickListeners() {
-        playPauseButton.setOnClickListener {
-            videoPlayerService?.togglePlayPause()
-        }
-
-        previousButton.setOnClickListener {
-            videoPlayerService?.playPrevious()
-        }
-
-        nextButton.setOnClickListener {
-            videoPlayerService?.playNext()
-        }
-
-        seekForwardButton.setOnClickListener {
-            videoPlayerService?.seekForward()
-        }
-
-        seekBackwardButton.setOnClickListener {
-            videoPlayerService?.seekBackward()
-        }
-
-        pipButton.setOnClickListener {
-            enterPictureInPictureMode()
-        }
-
-        fullscreenButton.setOnClickListener {
-            toggleFullScreen()
-        }
-
-        backButton.setOnClickListener {
-            onBackPressed()
-        }
-
         // Progress slider
-        progressSlider.addOnChangeListener { slider, value, fromUser ->
-            if (fromUser) {
-                videoPlayerService?.seekTo(value.toLong())
-                updateTimePosition(value.toLong())
-            }
-        }
     }
 
     private fun processIntent() {
@@ -423,8 +355,6 @@ class VideoPlayerActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 videoPlayerService?.currentVideo?.collectLatest { video ->
                     video?.let {
-                        titleTextView.text = it.title
-                        authorTextView.text = it.author
                         updateTimeInfo()
                     }
                 }
@@ -437,9 +367,6 @@ class VideoPlayerActivity : AppCompatActivity() {
             while (videoPlayerService?.playerState?.value == PlayerState.Playing) {
                 videoPlayerService?.player?.let { player ->
                     updateTimeInfo()
-
-                    // Cập nhật slider
-                    progressSlider.value = player.currentPosition.toFloat()
                 }
                 kotlinx.coroutines.delay(1000) // Cập nhật mỗi giây
             }
@@ -469,9 +396,7 @@ class VideoPlayerActivity : AppCompatActivity() {
     }
 
     private fun updatePlayPauseButton(isPlaying: Boolean) {
-        playPauseButton.setImageResource(
-            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-        )
+
     }
 
     private fun updateTimeInfo() {
@@ -479,24 +404,18 @@ class VideoPlayerActivity : AppCompatActivity() {
             val currentPosition = player.currentPosition
             val duration = player.duration
 
-            timePositionTextView.text = formatDuration(currentPosition)
-            durationTextView.text = formatDuration(duration)
-
             // Cập nhật giới hạn cho slider
             if (duration > 0) {
-                progressSlider.valueTo = duration.toFloat()
+                //progressSlider.valueTo = duration.toFloat()
             }
         }
     }
 
     private fun updateTimePosition(position: Long) {
-        timePositionTextView.text = formatDuration(position)
     }
 
     private fun updateVideoInfo() {
         videoPlayerService?.currentVideo?.value?.let { video ->
-            titleTextView.text = video.title
-            authorTextView.text = video.author
         }
     }
 
@@ -535,12 +454,12 @@ class VideoPlayerActivity : AppCompatActivity() {
             // Đang full screen, thoát full screen
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
             windowInsetsController.isAppearanceLightStatusBars = false
-            fullscreenButton.setImageResource(R.drawable.ic_fullscreen)
+            //fullscreenButton.setImageResource(R.drawable.ic_fullscreen)
         } else {
             // Không full screen, vào full screen
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
             windowInsetsController.isAppearanceLightStatusBars = true
-            fullscreenButton.setImageResource(R.drawable.ic_fullscreen_exit)
+            //fullscreenButton.setImageResource(R.drawable.ic_fullscreen_exit)
         }
     }
 }

@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="duolingo_blue">#1CB0F6</color>
+    <color name="duolingo_blue_pressed">#14A1E0</color>
+    <color name="duolingo_disabled">#C7C7C7</color>
 </resources>

@@ -12,7 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.appmedia3.R
 import com.example.appmedia3.databinding.ActivityMainBinding
 import com.example.appmedia3.ui.fragment.VideoListFragment
-import com.example.appmedia3.util.ext.replaceFragment
+import com.example.appmedia3.extension.replaceFragment
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint

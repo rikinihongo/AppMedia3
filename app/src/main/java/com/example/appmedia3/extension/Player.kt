@@ -1,0 +1,20 @@
+package com.example.appmedia3.extension
+
+import androidx.media3.common.Player
+
+fun Player.togglePlayPauseState() {
+    when {
+        playerError != null -> {
+            prepare()
+            play()
+        }
+
+        !isPlaying && playbackState == Player.STATE_ENDED -> {
+            seekTo(0)
+        }
+
+        !isPlaying -> play()
+
+        else -> pause()
+    }
+}

@@ -183,7 +183,7 @@ class VideoMediaSessionService : MediaSessionService() {
         notificationManager.createNotificationChannel(channel)
     }
 
-    override fun onGetSession(controllerInfo: androidx.media3.session.MediaSession.ControllerInfo): MediaSession? {
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return mediaSession
     }
 

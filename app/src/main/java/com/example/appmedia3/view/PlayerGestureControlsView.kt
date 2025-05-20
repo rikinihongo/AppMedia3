@@ -5,7 +5,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.example.appmedia3.databinding.PlayerGestureControlsViewBinding
-import com.example.appmedia3.util.ext.normalize
+import com.example.appmedia3.extension.normalize
 
 class PlayerGestureControlsView(
     context: Context,
