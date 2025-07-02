@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.appmedia3"
+    namespace = "com.sonpxp.appmedia3"
     compileSdk = 35
 
     defaultConfig {
@@ -108,6 +108,10 @@ dependencies {
     implementation(libs.androidx.media3.datasource.cronet)
     implementation(libs.androidx.media) // NotificationCompat.MediaStyle()
 
+    // Youtube Player
+    implementation(libs.youtube.player)
+    implementation(libs.youtube.player.ui)
+
     // IMA SDK cho quảng cáo
     implementation (libs.androidx.media3.exoplayer.ima)
     implementation (libs.interactivemedia)
@@ -115,6 +119,7 @@ dependencies {
     // Image Loading & Viewing
     implementation(libs.glide)
     implementation(libs.timber)
+    implementation(libs.logger)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

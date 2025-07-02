@@ -21,33 +21,36 @@
         android:theme="@style/Theme.AppMedia3"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
-
         <activity
-            android:name=".ui.playback2.VideoPlayerActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
+            android:name=".tube.TubeActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
             android:launchMode="singleTop"
-            android:supportsPictureInPicture="true">
+            android:supportsPictureInPicture="true"
+            android:exported="true" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity
-            android:name=".ui.ima.SimpleAdPlayerActivity"
-            android:exported="false"
-            android:theme="@style/Theme.AppMedia3" />
-
-        <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.playback2.VideoPlayerActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true">
 
         </activity>
+        <activity
+            android:name=".ui.ima.SimpleAdPlayerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppMedia3" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"></activity>
 
         <service
             android:name=".ui.playback.VideoPlaybackService"
@@ -57,7 +60,6 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
-
         <service
             android:name=".ui.playback2.VideoPlayerService"
             android:exported="true"
