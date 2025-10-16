@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -92,6 +93,59 @@ class SimpleVideoFragment : Fragment() {
 
     private fun toggleFullScreen() {
         val activity = requireActivity()
+        val window = activity.window
+
+        if (isFullScreen) {
+            // Fullscreen mode
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            configureSystemBars(window, hide = true)
+            configureLayout(
+                appBarVisible = false,
+                containerHeight = ViewGroup.LayoutParams.MATCH_PARENT,
+                playerResize = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+                containerResize = AspectRatioFrameLayout.RESIZE_MODE_FILL
+            )
+        } else {
+            // Normal mode - restore original state
+            activity.requestedOrientation = originalOrientation
+            configureSystemBars(window, hide = false)
+            configureLayout(
+                appBarVisible = true,
+                containerHeight = ViewGroup.LayoutParams.WRAP_CONTENT,
+                playerResize = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+                containerResize = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
+            )
+        }
+    }
+
+    private fun configureSystemBars(window: Window, hide: Boolean) {
+        WindowCompat.setDecorFitsSystemWindows(window, !hide)
+        WindowInsetsControllerCompat(window, binding.playerView).apply {
+            if (hide) {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+
+    private fun configureLayout(
+        appBarVisible: Boolean,
+        containerHeight: Int,
+        playerResize: Int,
+        containerResize: Int
+    ) {
+        binding.appBarLayout.visibility = if (appBarVisible) View.VISIBLE else View.GONE
+        binding.videoContainer.layoutParams = binding.videoContainer.layoutParams.apply {
+            height = containerHeight
+        }
+        binding.playerView.resizeMode = playerResize
+        binding.videoContainer.resizeMode = containerResize
+    }
+
+    /*private fun toggleFullScreen() {
+        val activity = requireActivity()
         if (isFullScreen) {
             // Chuyển sang chế độ toàn màn hình (landscape)
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -123,7 +177,7 @@ class SimpleVideoFragment : Fragment() {
             binding.playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             binding.videoContainer.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
         }
-    }
+    }*/
 
     override fun onPause() {
         super.onPause()

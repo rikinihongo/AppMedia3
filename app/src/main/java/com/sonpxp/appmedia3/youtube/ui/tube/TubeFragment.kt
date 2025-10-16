@@ -1,4 +1,4 @@
-package com.sonpxp.appmedia3.tube.ui.tube
+package com.sonpxp.appmedia3.youtube.ui.tube
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -12,7 +12,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.viewModels
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.customui.DefaultPlayerUiController
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
@@ -73,7 +72,7 @@ class TubeFragment : BaseFragment<FragmentTubeBinding>(FragmentTubeBinding::infl
                 .rel(0)
                 .ivLoadPolicy(3)
                 .ccLoadPolicy(1)
-                .autoplay(0)
+                .autoplay(1)
                 .fullscreen(1)
                 .build()
 

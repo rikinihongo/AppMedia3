@@ -1,4 +1,4 @@
-package com.sonpxp.appmedia3.tube.ui.tube
+package com.sonpxp.appmedia3.youtube.ui.tube
 
 import androidx.lifecycle.ViewModel
 

@@ -1,9 +1,9 @@
-package com.sonpxp.appmedia3.tube
+package com.sonpxp.appmedia3.youtube
 
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import com.sonpxp.appmedia3.R
-import com.sonpxp.appmedia3.tube.ui.tube.TubeFragment
+import com.sonpxp.appmedia3.youtube.ui.tube.TubeFragment
 
 class TubeActivity : AppCompatActivity() {
 
