@@ -125,7 +125,7 @@ class VideoPlayerActivity : AppCompatActivity() {
             title = "Big Buck Bunny",
             description = "Big Buck Bunny movie from the Blender Foundation",
             author = "Blender Foundation",
-            videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            videoUrl = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
             thumbnailUrl = "https://peach.blender.org/wp-content/uploads/bbb-splash.png",
             duration = 596000
         )

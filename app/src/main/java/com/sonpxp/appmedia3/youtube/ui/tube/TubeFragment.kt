@@ -67,7 +67,7 @@ class TubeFragment : BaseFragment<FragmentTubeBinding>(FragmentTubeBinding::infl
         with(binding.youtubePlayerView) {
             lifecycle.addObserver(this)
 
-            val options = IFramePlayerOptions.Builder()
+            val options = IFramePlayerOptions.Builder(requireContext())
                 .controls(1)
                 .rel(0)
                 .ivLoadPolicy(3)
@@ -81,7 +81,7 @@ class TubeFragment : BaseFragment<FragmentTubeBinding>(FragmentTubeBinding::infl
         }
 
         binding.btnFullscreen.setOnClickListener {
-            player?.toggleFullscreen()
+            //player?.toggleFullscreen()
         }
     }
 

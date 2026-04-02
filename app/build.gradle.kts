@@ -1,6 +1,8 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    //alias(libs.plugins.kotlin.android)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.parcelize)
@@ -8,12 +10,12 @@ plugins {
 
 android {
     namespace = "com.sonpxp.appmedia3"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.appmedia3"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -29,12 +31,10 @@ android {
             )
         }
     }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-    kotlinOptions {
-        jvmTarget = "11"
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -54,6 +54,32 @@ android {
             "ClickableViewAccessibility",
             "SetTextI18n"
         )
+    }
+
+    /*sourceSets {
+        getByName("debug") {
+            kotlin.srcDir("build/generated/ksp/debug/kotlin")
+        }
+        getByName("release") {
+            kotlin.srcDir("build/generated/ksp/release/kotlin")
+        }
+    }*/
+
+    // Recommended way cho AGP 8.5+ / 9.x với Built-in Kotlin
+    /*androidComponents {
+        onVariants { variant ->
+            variant.sources.kotlin?.addStaticSourceDirectory(
+                layout.buildDirectory.dir("generated/ksp/${variant.name}/kotlin").get().asFile.path
+            )
+        }
+    }*/
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        // annotation này chỉ trên parameter, chưa áp dụng được trực tiếp lên property.
+        freeCompilerArgs = listOf("-XXLanguage:+PropertyParamAnnotationDefaultTargetMode")
     }
 }
 
