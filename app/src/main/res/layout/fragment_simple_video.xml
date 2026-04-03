@@ -48,6 +48,22 @@
                 app:surface_type="surface_view"
                 app:use_controller="true" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSkipAd"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="8dp"
+                android:backgroundTint="#CC000000"
+                android:text="Bỏ qua quảng cáo sau 5s"
+                android:textColor="#FFFFFF"
+                android:visibility="gone"
+                app:cornerRadius="20dp"
+                app:icon="@drawable/ic_skip"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp" />
+
         </androidx.media3.ui.AspectRatioFrameLayout>
 
         <FrameLayout

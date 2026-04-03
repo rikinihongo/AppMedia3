@@ -58,12 +58,6 @@ class VideoPlaybackFragment : Fragment() {
     private var isFullScreen = false
     private var hideControlsJob: Job? = null
 
-    private val backPressedCallback = object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-            //if (isFullScreen) toggleFullScreen() else findNavController().navigateUp()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         arguments?.let {
@@ -72,11 +66,9 @@ class VideoPlaybackFragment : Fragment() {
             isOnline = it.getBoolean(ARG_IS_ONLINE, true)
         }
         if (videoUrl.isNullOrEmpty()) {
-            Log.e(TAG, "No video URL provided")
             Toast.makeText(context, "Video URL không hợp lệ", Toast.LENGTH_SHORT).show()
             //findNavController().navigateUp()
         }
-        requireActivity().onBackPressedDispatcher.addCallback(this, backPressedCallback)
     }
 
     override fun onCreateView(

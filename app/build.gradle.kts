@@ -132,15 +132,12 @@ dependencies {
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource.cronet)
+    //implementation(libs.interactivemedia)
     implementation(libs.androidx.media) // NotificationCompat.MediaStyle()
 
     // Youtube Player
     implementation(libs.youtube.player)
     implementation(libs.youtube.player.ui)
-
-    // IMA SDK cho quảng cáo
-    implementation (libs.androidx.media3.exoplayer.ima)
-    implementation (libs.interactivemedia)
 
     // Image Loading & Viewing
     implementation(libs.glide)

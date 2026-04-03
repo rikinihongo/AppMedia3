@@ -1,210 +1,243 @@
 package com.sonpxp.appmedia3.ui.simple
 
-import android.content.pm.ActivityInfo
+import android.net.Uri
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
-import androidx.activity.OnBackPressedCallback
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ads.AdsMediaSource
 import com.sonpxp.appmedia3.databinding.FragmentSimpleVideoBinding
 
-
+/**
+ * Fragment phát video với hỗ trợ mid-roll ads từ server.
+ *
+ * Luồng hoạt động:
+ * - Nếu [advertisements] rỗng → player thuần, không ads
+ * - Nếu có ads → dùng [ManualAdsLoader] + [DefaultMediaSourceFactory.setLocalAdInsertionComponents]
+ *
+ * Usage: SimpleVideoFragment.newInstance(videoUrl)
+ */
+@UnstableApi
 class SimpleVideoFragment : Fragment() {
 
     private var _binding: FragmentSimpleVideoBinding? = null
     private val binding get() = _binding!!
+
     private var player: ExoPlayer? = null
-    private var isFullScreen = false
+    private var adsLoader: ManualAdsLoader? = null
     private var videoUrl: String? = null
-    private var originalOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+    private var isAdPlaying = false
+    private var skipTimer: CountDownTimer? = null
+
+    /** Tự động skip ad sau khi đếm ngược xong */
+    var autoSkipEnabled = false
+
+    // TODO: thay bằng data từ API response
+    private val advertisements = listOf(
+        Advertisement(
+            id = 101, type = 1, seenMinute = "2", secondConvert = 5,
+            videoUrl = "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4"
+        ),
+        Advertisement(
+            id = 102, type = 1, seenMinute = "5", secondConvert = 12,
+            videoUrl = "https://test-videos.co.uk/vids/sintel/mp4/av1/720/Sintel_720_10s_1MB.mp4"
+        ),
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        videoUrl = arguments?.getString("video_url")
+        videoUrl = arguments?.getString(ARG_VIDEO_URL)
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSimpleVideoBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        // Lưu hướng màn hình ban đầu
-        originalOrientation = requireActivity().requestedOrientation
-        setupBackPressHandler()
-        // Thiết lập toolbar
-        binding.toolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
-
-        // Khởi tạo ExoPlayer
-        initializePlayer()
-
-        // Xử lý sự kiện nút toàn màn hình
-        binding.playerView.setFullscreenButtonClickListener { isFullScreenClicked ->
-            isFullScreen = isFullScreenClicked
-            toggleFullScreen()
-        }
-
-        // Đảm bảo tỷ lệ 16:9
         binding.videoContainer.setAspectRatio(16f / 9f)
+
+        if (advertisements.isEmpty()) initPlayerOnly() else initPlayerWithAds()
     }
 
-    private fun setupBackPressHandler() {
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    if (isFullScreen) {
-                        isFullScreen = false
-                        // Thoát chế độ toàn màn hình khi nhấn back
-                        toggleFullScreen()
-                    } else {
-                        // Thoát fragment
-                        isEnabled = false
-                        requireActivity().onBackPressedDispatcher.onBackPressed()
-                    }
-                }
-            }
-        )
+    override fun onStart() {
+        super.onStart()
+        player?.playWhenReady = true
     }
 
-    private fun initializePlayer() {
-        player = ExoPlayer.Builder(requireContext()).build().apply {
-            binding.playerView.player = this
-            val mediaItem = MediaItem.fromUri(videoUrl ?: return@apply)
-            setMediaItem(mediaItem)
-            prepare()
-            playWhenReady = true
-        }
-    }
-
-    private fun toggleFullScreen() {
-        val activity = requireActivity()
-        val window = activity.window
-
-        if (isFullScreen) {
-            // Fullscreen mode
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            configureSystemBars(window, hide = true)
-            configureLayout(
-                appBarVisible = false,
-                containerHeight = ViewGroup.LayoutParams.MATCH_PARENT,
-                playerResize = AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                containerResize = AspectRatioFrameLayout.RESIZE_MODE_FILL
-            )
-        } else {
-            // Normal mode - restore original state
-            activity.requestedOrientation = originalOrientation
-            configureSystemBars(window, hide = false)
-            configureLayout(
-                appBarVisible = true,
-                containerHeight = ViewGroup.LayoutParams.WRAP_CONTENT,
-                playerResize = AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                containerResize = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
-            )
-        }
-    }
-
-    private fun configureSystemBars(window: Window, hide: Boolean) {
-        WindowCompat.setDecorFitsSystemWindows(window, !hide)
-        WindowInsetsControllerCompat(window, binding.playerView).apply {
-            if (hide) {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            } else {
-                show(WindowInsetsCompat.Type.systemBars())
-            }
-        }
-    }
-
-    private fun configureLayout(
-        appBarVisible: Boolean,
-        containerHeight: Int,
-        playerResize: Int,
-        containerResize: Int
-    ) {
-        binding.appBarLayout.visibility = if (appBarVisible) View.VISIBLE else View.GONE
-        binding.videoContainer.layoutParams = binding.videoContainer.layoutParams.apply {
-            height = containerHeight
-        }
-        binding.playerView.resizeMode = playerResize
-        binding.videoContainer.resizeMode = containerResize
-    }
-
-    /*private fun toggleFullScreen() {
-        val activity = requireActivity()
-        if (isFullScreen) {
-            // Chuyển sang chế độ toàn màn hình (landscape)
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            WindowCompat.setDecorFitsSystemWindows(activity.window, false)
-            WindowInsetsControllerCompat(activity.window, binding.playerView).let { controller ->
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-            binding.appBarLayout.visibility = View.GONE
-            binding.videoContainer.layoutParams = binding.videoContainer.layoutParams.apply {
-                height = ViewGroup.LayoutParams.MATCH_PARENT
-            }
-            // Thay đổi resize_mode để lấp đầy màn hình
-            binding.playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            binding.videoContainer.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-        } else {
-            // Thoát chế độ toàn màn hình (khôi phục orientation ban đầu)
-            activity.requestedOrientation = originalOrientation
-            WindowCompat.setDecorFitsSystemWindows(activity.window, true)
-            WindowInsetsControllerCompat(activity.window, binding.playerView).show(
-                WindowInsetsCompat.Type.systemBars()
-            )
-            binding.appBarLayout.visibility = View.VISIBLE
-            binding.videoContainer.layoutParams = binding.videoContainer.layoutParams.apply {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-            }
-            // Khôi phục resize_mode về fit để giữ tỷ lệ 16:9
-            binding.playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            binding.videoContainer.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
-        }
-    }*/
-
-    override fun onPause() {
-        super.onPause()
-        player?.pause()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        player?.play()
+    override fun onStop() {
+        super.onStop()
+        player?.playWhenReady = false
     }
 
     override fun onDestroyView() {
+        releasePlayer()
+        _binding = null
         super.onDestroyView()
+    }
+
+    /** Khởi tạo player không có ads. */
+    private fun initPlayerOnly() {
+        player = ExoPlayer.Builder(requireContext()).build()
+        binding.playerView.player = player
+        player?.setMediaItem(MediaItem.fromUri(videoUrl ?: return))
+        player?.prepare()
+        player?.playWhenReady = true
+    }
+
+    /**
+     * Khởi tạo player với ads.
+     *
+     * [ManualAdsLoader] cung cấp [AdPlaybackState] cho [DefaultMediaSourceFactory]
+     * thông qua [AdsLoader.Provider], factory tự wrap content thành [AdsMediaSource].
+     * [MediaItem] phải có [MediaItem.AdsConfiguration] để factory nhận biết cần chèn ads.
+     */
+    private fun initPlayerWithAds() {
+        val url = videoUrl ?: return
+
+        adsLoader = ManualAdsLoader(advertisements, url)
+
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(requireContext()))
+            .setLocalAdInsertionComponents(adsLoader!!.provider, binding.playerView)
+
+        player = ExoPlayer.Builder(requireContext())
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build()
+            .also {
+                it.addListener(playerListener)
+                binding.playerView.player = it
+                adsLoader!!.setPlayer(it)
+            }
+
+        val adsId = "ads_${url.hashCode()}"
+        player?.setMediaItem(
+            MediaItem.Builder()
+                .setUri(url)
+                .setAdsConfiguration(
+                    MediaItem.AdsConfiguration.Builder(Uri.parse("ads://manual/$adsId"))
+                        .setAdsId(adsId)
+                        .build()
+                )
+                .build()
+        )
+        player?.prepare()
+        player?.playWhenReady = true
+    }
+
+    private fun releasePlayer() {
+        skipTimer?.cancel()
+        skipTimer = null
+        player?.removeListener(playerListener)
+        adsLoader?.setPlayer(null)
         player?.release()
         player = null
-        _binding = null
-        // Khôi phục orientation khi Fragment bị hủy
-        requireActivity().requestedOrientation = originalOrientation
+        adsLoader?.release()
+        adsLoader = null
+    }
+
+    private val playerListener = object : Player.Listener {
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int
+        ) {
+            val nowPlayingAd = player?.isPlayingAd ?: false
+            when {
+                nowPlayingAd && !isAdPlaying -> onAdStarted()
+                !nowPlayingAd && isAdPlaying -> onAdEnded(oldPosition.adGroupIndex)
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // Edge case: STATE_ENDED xảy ra trong khi ad đang chạy
+            if (playbackState == Player.STATE_ENDED && isAdPlaying) {
+                onAdEnded(C.INDEX_UNSET)
+            }
+        }
+    }
+
+    private fun onAdStarted() {
+        isAdPlaying = true
+        showSkipButton()
+    }
+
+    /**
+     * Gọi khi ad kết thúc tự nhiên (không phải do user skip).
+     * Thông báo cho [ManualAdsLoader] để đánh dấu ad đã xem,
+     * tránh load lại ad khi người dùng tua ngược.
+     */
+    private fun onAdEnded(adGroupIndex: Int) {
+        if (adGroupIndex != C.INDEX_UNSET) {
+            //adsLoader?.markAdCompleted(adGroupIndex)
+            adsLoader?.skipAd(adGroupIndex)
+        }
+        isAdPlaying = false
+        hideSkipButton()
+    }
+
+    private fun showSkipButton() {
+        binding.btnSkipAd.apply {
+            visibility = View.VISIBLE
+            isEnabled = false
+            text = "Bỏ qua sau 5s"
+            setOnClickListener { skipCurrentAd() }
+        }
+
+        skipTimer?.cancel()
+        skipTimer = object : CountDownTimer(SKIP_DELAY_MS, 1_000) {
+            override fun onTick(millisUntilFinished: Long) {
+                val sec = (millisUntilFinished / 1000) + 1
+                binding.btnSkipAd.text = "Bỏ qua sau ${sec}s"
+            }
+            override fun onFinish() {
+                binding.btnSkipAd.isEnabled = true
+                binding.btnSkipAd.text = "Bỏ qua"
+                if (autoSkipEnabled) skipCurrentAd()
+            }
+        }.start()
+    }
+
+    private fun hideSkipButton() {
+        skipTimer?.cancel()
+        binding.btnSkipAd.apply {
+            visibility = View.GONE
+            setOnClickListener(null)
+        }
+        isAdPlaying = false
+    }
+
+    /**
+     * Skip ad hiện tại:
+     * 1. Báo [ManualAdsLoader] đánh dấu ad là SKIPPED → player không load lại khi tua
+     * 2. Cập nhật [AdPlaybackState] → [AdsMediaSource] tự chuyển về content
+     */
+    private fun skipCurrentAd() {
+        val p = player ?: return
+        val adGroupIndex = p.currentAdGroupIndex
+        if (adGroupIndex != C.INDEX_UNSET && p.isPlayingAd) {
+            adsLoader?.skipAd(adGroupIndex)
+        }
+        hideSkipButton()
     }
 
     companion object {
-        fun newInstance(videoUrl: String): SimpleVideoFragment {
-            return SimpleVideoFragment().apply {
-                arguments = Bundle().apply {
-                    putString("video_url", videoUrl)
-                }
-            }
+        private const val ARG_VIDEO_URL = "video_url"
+        private const val SKIP_DELAY_MS = 5_000L
+
+        fun newInstance(videoUrl: String) = SimpleVideoFragment().apply {
+            arguments = Bundle().apply { putString(ARG_VIDEO_URL, videoUrl) }
         }
     }
 }

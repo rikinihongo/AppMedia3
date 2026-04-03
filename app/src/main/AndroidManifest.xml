@@ -35,22 +35,25 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true">
+
+        </activity>
+        <activity
+            android:name=".ui.ima.SimpleAdPlayerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppMedia3" />
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".ui.ima.SimpleAdPlayerActivity"
-            android:exported="false"
-            android:theme="@style/Theme.AppMedia3" />
-        <activity
-            android:name=".ui.MainActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:supportsPictureInPicture="true"></activity>
 
         <service
             android:name=".ui.playback.VideoPlaybackService"

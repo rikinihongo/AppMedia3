@@ -25,42 +25,51 @@ data class VideoQuality(
     }
 }
 
-// Mock dữ liệu
 object VideoDataSource {
     fun getMockVideos(): List<Video> {
         return listOf(
             Video(
                 id = "1",
                 title = "Big Buck Bunny",
-                description = "Big Buck Bunny là một bộ phim hoạt hình ngắn do Blender Foundation sản xuất",
-                thumbnailUrl = "https://peach.blender.org/wp-content/uploads/title_anouncement.jpg",
-                videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-                duration = 596000 // 9:56
+                description = "Phim hoạt hình ngắn nổi tiếng của Blender Foundation (test MP4)",
+                thumbnailUrl = "https://peach.blender.org/wp-content/uploads/title_anouncement.jpg",   // vẫn hoạt động tốt
+                videoUrl = "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",
+                duration = 10000 // ~10 giây
             ),
             Video(
                 id = "2",
-                title = "Elephant Dream",
-                description = "Bộ phim hoạt hình mã nguồn mở đầu tiên của Blender Foundation",
-                thumbnailUrl = "https://download.blender.org/ED/cover.jpg",
-                videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-                duration = 654000 // 10:54
+                title = "Sintel",
+                description = "Bộ phim hoạt hình của Blender Foundation",
+                thumbnailUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Durian_-_Sintel-wallpaper-dragon.jpg/1280px-Durian_-_Sintel-wallpaper-dragon.jpg",
+                videoUrl = "https://test-videos.co.uk/vids/sintel/mp4/av1/720/Sintel_720_10s_1MB.mp4",
+                duration = 10000 // ~10 giây
             ),
             Video(
                 id = "3",
                 title = "HLS Stream Example",
-                description = "Video dạng HLS stream",
+                description = "Video HLS adaptive stream (Mux test - rất ổn định)",
                 thumbnailUrl = "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.jpg",
                 videoUrl = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-                duration = 634000 // 10:34
+                duration = 634000 // ~10:34
             ),
             Video(
                 id = "4",
-                title = "Sintel",
-                description = "Một bộ phim hoạt hình khác của Blender Foundation",
-                thumbnailUrl = "https://durian.blender.org/wp-content/uploads/2010/07/01_thom.jpg",
-                videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-                duration = 888000 // 14:48
+                title = "Tears of Steel",
+                description = "Phim khoa học viễn tưởng của Blender Foundation (HLS)",
+                thumbnailUrl = "https://img.freepik.com/free-photo/beautiful-photo-sea-waves-bird-flying_58702-11118.jpg?semt=ais_incoming&w=740&q=80",
+                videoUrl = "http://vjs.zencdn.net/v/oceans.mp4",
+                duration = 46000 // ~46s
+            ),
+            Video(
+                id = "5",
+                title = "Tears of Steel",
+                description = "Food test video",
+                thumbnailUrl = "https://image.makewebeasy.net/makeweb/r_1920x1920/vq7Oemz1i/DefaultData/18_2.jpg?v=202405291424",
+                videoUrl = "https://assets.afcdn.com/video49/20210722/v_645516.m3u8",
+                duration = 30000 // ~30s
             )
+
+
         )
     }
 }

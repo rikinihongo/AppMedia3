@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <!-- Video Container (giữ aspect ratio 16:9) -->
+    <FrameLayout
+        android:id="@+id/videoContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center">
+
+        <!-- PlayerView của Media3 ExoPlayer -->
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/playerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:use_controller="true"
+            app:show_buffering="when_playing"
+            app:resize_mode="fit"
+            app:controller_layout_id="@layout/exo_player_control_view"
+            app:hide_on_touch="true"
+            app:auto_show="true" />
+
+    </FrameLayout>
+
+    <!-- Nút Bỏ qua quảng cáo (overlay trên video) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSkipAd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="48dp"
+        android:layout_marginEnd="16dp"
+        android:visibility="gone"
+        android:text="Bỏ qua quảng cáo sau 5s"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#CC000000"
+        app:cornerRadius="20dp"
+        app:icon="@drawable/ic_skip"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        style="@style/Widget.Material3.Button" />
+
+    <!-- Loading indicator (tùy chọn) -->
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_gravity="center"
+        android:visibility="gone"
+        android:indeterminateTint="#FFFFFF" />
+
+</FrameLayout>
